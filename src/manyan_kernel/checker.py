@@ -2,12 +2,10 @@
 
 import json
 import os
-import queue
 import re
 import signal
 import subprocess
 import threading
-import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -131,30 +129,28 @@ class Runner:
 
 
 def _batches(proc: subprocess.Popen[str]) -> Iterator[list[str]]:
-    """The lines of a process's output, as batches of what came together. A thread reads, so that
-    this one can wait with a time limit and still run a signal's handler."""
-    found: queue.Queue[str | None] = queue.Queue()
+    """The lines of a process's output, as the batches that came in each twentieth of a second.
+    A thread reads, so that this one can wait with a time limit and still run a signal's handler.
+    The thread only appends to a list: a queue that this one took from line by line was never
+    empty while Manyan wrote fast, so the wait never ended and no batch came out."""
+    lines: list[str] = []
+    ended = threading.Event()
 
     def read() -> None:
         for line in proc.stdout or ():
-            found.put(line)
-        found.put(None)
+            lines.append(line)
+        ended.set()
 
     threading.Thread(target=read, daemon=True).start()
-    ended = False
-    while not ended:
-        item = found.get()
-        batch = []
-        end = time.monotonic() + BATCH
-        while item is not None:
-            batch.append(item)
-            try:
-                item = found.get(timeout=max(end - time.monotonic(), 0))
-            except queue.Empty:
-                break
-        ended = item is None
+    while True:
+        done = ended.wait(BATCH)
+        count = len(lines)  # the reader only appends, after these
+        batch = lines[:count]
+        del lines[:count]
         if batch:
             yield batch
+        if done:  # the reader had ended before the copy, so nothing is left
+            return
 
 
 def _outcome(status: int, output: str, result: Path, interrupted: bool) -> Outcome:
