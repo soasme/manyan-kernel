@@ -1,5 +1,3 @@
-# Copy to .github/workflows/ci.yml. It is here because the token that made this repo's first
-# commits could not push a workflow file; the owner's session installs it.
 name: ci
 
 on:

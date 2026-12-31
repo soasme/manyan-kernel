@@ -25,9 +25,8 @@ Out:     Error: Invariant NotSolved is violated.
 The [demo notebook](examples/demo.ipynb) solves the *Die Hard* jug puzzle, with its outputs.
 
 **Status.** This is a pre-1.0 project: magics, messages and Python names can change
-between versions. It is not on PyPI yet. It is developed and tested on Linux; the CI for
-Linux and macOS in [ci/github-workflows/ci.yml](ci/github-workflows/ci.yml) has not run yet,
-so macOS and Windows are unchecked.
+between versions. It is not on PyPI yet. CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) tests
+Linux and macOS; Windows is unchecked.
 
 ## Install
 
