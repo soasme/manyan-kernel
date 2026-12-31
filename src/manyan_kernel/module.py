@@ -77,8 +77,6 @@ def _declared(word: str, rest: str) -> list[tuple[str, str]]:
 def _keys(line: str) -> list[tuple[str, str]] | None:
     """The units a line starts, each a key and its text for a declaration of one of several names
     (else ""), or None if it starts none."""
-    if line[:1].isspace() or not line:
-        return None
     if m := _DECL.match(line):
         pairs = _declared(m[1].rstrip("S"), m[2])
         return [(k, t if len(pairs) > 1 else "") for k, t in pairs] or None

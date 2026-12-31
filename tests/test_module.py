@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from manyan_kernel.module import Module, parse_module, split_units, starts_unit, take_extends
@@ -144,7 +146,7 @@ def test_a_module_cell_gives_a_module_of_its_own():
 
 
 def test_a_module_cell_without_a_header_is_an_error():
-    with pytest.raises(ValueError, match="MODULE"):
+    with pytest.raises(ValueError, match="^" + re.escape("no `---- MODULE Name ----` line") + "$"):
         parse_module("A == 1", 1)
 
 
@@ -152,3 +154,64 @@ def test_find_does_not_take_a_recursive_declaration_for_the_definition():
     m = module("RECURSIVE F(_)\nF(n) == n")
     assert m.find("F").text == "F(n) == n"
     assert m.names() == ["F"]
+
+
+def test_names_are_what_is_defined_or_declared():
+    m = module(
+        "VARIABLE x\nCONSTANT N\nRECURSIVE F(_)\nF(k) == k\nASSUME N > 0\nASSUME Pos == N > 1\n"
+        "INSTANCE Bar\nG == 1"
+    )
+    assert m.names() == ["x", "N", "F", "Pos", "G"]
+
+
+def test_comments_nest_and_a_stray_end_does_not_hide_the_next_definition():
+    units = split_units("(* a (* b *) Foo == 1 *)\nBar == 2\n*)\nBaz == 3", 1)
+    assert [u.key for u in units] == ["Bar", "Baz"]
+    assert units[0].text.startswith("(* a (* b *) Foo == 1 *)")
+
+
+def test_names_declared_without_a_space_after_the_comma():
+    assert keys("CONSTANT A,B") == ["CONSTANT A", "CONSTANT B"]
+    assert keys("CONSTANTS N") == ["CONSTANT N"]
+
+
+def test_an_indented_comment_is_a_comment():
+    assert starts_unit("  \\* about\nFoo == 1")
+    assert starts_unit("  (* about *)\nFoo == 1")
+    [unit] = split_units("  \\* about\nFoo == 1", 1)
+    assert unit.text == "  \\* about\nFoo == 1"
+    [unit] = split_units("Foo == 1\n  \\* about\n", 1)
+    assert unit.text == "Foo == 1\n  \\* about"
+
+
+def test_an_indented_line_continues_a_definition_even_if_it_looks_like_one():
+    [unit] = split_units("Foo == 1\n  Bar == 2", 1)
+    assert unit.text == "Foo == 1\n  Bar == 2"
+
+
+def test_find_a_name_that_is_not_there():
+    assert module("A == 1").find("B") is None
+
+
+def test_a_module_cell_with_lines_before_the_header_counts_its_lines():
+    m = parse_module("\n\\* about\n---- MODULE M ----\nA == 1\n====", 2)
+    assert (m.units[0].line, m.units[0].cell) == (4, 2)
+
+
+def test_a_comment_closes_with_the_end_that_matches_its_start():
+    units = split_units("(* a (* b *)\nFoo == 1\n*)\nBar == 2", 1)
+    assert [u.key for u in units] == ["Bar"]
+
+
+def test_recursive_declarations_of_several_operators():
+    units = split_units("RECURSIVE F(_), G(_, _)\nRECURSIVE H(_)", 1)
+    assert [(u.key, u.text) for u in units] == [
+        ("RECURSIVE F", "RECURSIVE F(_)"),
+        ("RECURSIVE G", "RECURSIVE G(_, _)"),
+        ("RECURSIVE H", "RECURSIVE H(_)"),
+    ]
+
+
+def test_facts_and_instances_keep_their_text():
+    units = split_units("ASSUME N > 0\nTHEOREM Foo == TRUE\nINSTANCE Bar", 1)
+    assert [u.text for u in units] == ["ASSUME N > 0", "THEOREM Foo == TRUE", "INSTANCE Bar"]
