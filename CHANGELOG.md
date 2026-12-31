@@ -11,4 +11,5 @@
 * Add `python -m manyan_kernel install [--user|--sys-prefix|--prefix DIR]`.
 * Keep the definition after a `\* (*` comment or a string with `(*`; a redefinition no longer deletes it.
 * Show the trace when a check fails in evaluation, and keep it for `%trace`.
+* Recognise an operator with operator parameters, such as `F(_)`, or with nested brackets as a definition.
 * Add the design spec `specs/kernel`, checked in Manyan and TLC.

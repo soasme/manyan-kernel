@@ -50,6 +50,26 @@ def test_a_redefinition_keeps_the_definition_after_it():
     assert [(u.key, u.text) for u in module.units] == [("D", "D == 5"), ("E", "E == 2")]
 
 
+@pytest.mark.parametrize(
+    "text, key",
+    [
+        ("Apply(F(_), x) == F(x)", "Apply"),
+        ("Apply(a, F(_, _)) == F(a, a)", "Apply"),
+        ("Twice(F(_), G(_)) == F(G(1))", "Twice"),
+        ("Higher(F(G(_))) == F(1)", "Higher"),
+        ("f[n \\in {1} \\X [a : {2}]] == n", "f"),
+        ("f[n \\in {<<1, 2>>[1]}] == n", "f"),
+    ],
+)
+def test_operator_parameters_and_nested_brackets_are_in_the_head_of_a_definition(text, key):
+    assert keys(text) == [key]
+    assert starts_unit(text)
+
+
+def test_a_call_is_not_a_definition():
+    assert not starts_unit("Apply(F(1), x) = 2")
+
+
 def test_a_declaration_of_several_names_is_a_unit_each():
     units = split_units("VARIABLES x, y\nCONSTANT F(_, _), N", 1)
     assert [(u.key, u.text) for u in units] == [

@@ -11,7 +11,8 @@ from dataclasses import dataclass, replace
 NAME = "Notebook"
 EXTENDS = ("Integers", "Sequences", "FiniteSets", "TLC")
 
-_NAMED = re.compile(r"(?:LOCAL\s+)?([A-Za-z_]\w*)\s*(?:\([^)]*\)|\[[^\]]*\])?\s*==")
+_NAMED = re.compile(r"(?:LOCAL\s+)?([A-Za-z_]\w*)\s*")
+_DEFINES = re.compile(r"\s*==")
 _OPENS = re.compile(r'"(?:[^"\\]|\\.)*"?|\\\*|\(\*')  # outside a comment: a string, `\*`, `(*`
 _NESTS = re.compile(r"\(\*|\*\)")  # in a comment
 _INFIX = re.compile(r"(?:LOCAL\s+)?\w+\s+([^\w\s]\S*)\s+\w+\s*==")
@@ -78,6 +79,28 @@ def _depth(line: str, depth: int) -> int:
     return depth
 
 
+def _closes(text: str, start: int) -> int:
+    """Where the bracket at `start` is closed, or -1."""
+    depth = 0
+    for i in range(start, len(text)):
+        depth += (text[i] in "([") - (text[i] in ")]")
+        if depth == 0:
+            return i
+    return -1
+
+
+def _named(line: str) -> str | None:
+    """The name a definition `Name == `, `Name(params) == ` or `Name[bounds] == ` gives."""
+    if not (m := _NAMED.match(line)):
+        return None
+    end = m.end()
+    if line[end : end + 1] in ("(", "["):
+        if (end := _closes(line, end)) < 0:
+            return None
+        end += 1
+    return m[1] if _DEFINES.match(line, end) else None
+
+
 def _declared(word: str, rest: str) -> list[tuple[str, str]]:
     """Each name a declaration declares: its key, and the declaration of that name alone."""
     items = [i.strip() for i in _split_commas(rest) if i.strip()]
@@ -97,7 +120,9 @@ def _keys(line: str) -> list[tuple[str, str]] | None:
         return [(m[1].strip(" =") if m[1] else "ASSUME " + " ".join(line.split()), "")]
     if _INSTANCE.match(line):
         return [("INSTANCE " + " ".join(line.split()), "")]
-    if m := _NAMED.match(line) or _INFIX.match(line):
+    if name := _named(line):
+        return [(name, "")]
+    if m := _INFIX.match(line):
         return [(m[1], "")]
     return None
 
