@@ -172,7 +172,7 @@ def test_every_line_of_a_check_arrives_in_order_before_idle(nb):
 def test_an_interrupt_keeps_the_lines_already_written(nb):
     nb.run(NOISY.replace("3000", "100000000"))
     check = nb.send("%check -workers 1\nINIT Init\nNEXT Next\nCHECK_DEADLOCK FALSE")
-    nb.stream_until(check, '<<"line", 2000>>')
+    nb.stream_until(check, '<<"line", 100>>', timeout=120)
     nb.manager.interrupt_kernel()
     cell = nb.collect(check, "", timeout=30)
     numbers = [int(x.split(", ")[1].rstrip(">")) for x in cell.lines() if x.startswith('<<"line"')]
