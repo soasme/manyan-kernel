@@ -3,7 +3,7 @@
 import re
 from dataclasses import dataclass
 
-from .module import starts_unit
+from .module import is_comment, starts_unit
 
 MAGICS = ("check", "simulate", "eval", "trace", "version", "reset", "cfg")
 _MAGIC = re.compile(r"%(%?)(\w+)[ \t]*(.*)")
@@ -21,7 +21,7 @@ class Cell:
 
 def classify(code: str) -> Cell:
     lines = code.split("\n")
-    if not code.strip():
+    if is_comment(code):
         return Cell("empty")
     skipped = 0
     while not lines[skipped].strip() or lines[skipped].lstrip().startswith("\\*"):

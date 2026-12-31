@@ -8,6 +8,9 @@ from manyan_kernel.cells import classify, constants
     [
         ("", "empty"),
         ("  \n\n", "empty"),
+        ("\\* only a comment", "empty"),
+        ("\\* one\n\n\\* two", "empty"),
+        ("(* only a\n block comment *)", "empty"),
         ("Foo == 1", "defs"),
         ("VARIABLE x", "defs"),
         ("1 + 1", "expr"),

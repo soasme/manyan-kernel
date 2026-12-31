@@ -138,6 +138,21 @@ def _split_commas(text: str) -> list[str]:
     return [*parts, text[start:]]
 
 
+def _is_comment(line: str, was: int) -> bool:
+    """Whether a line is blank or comment, `was` being the depth the line before it ended at."""
+    return bool(was) or not line.strip() or line.lstrip().startswith(("\\*", "(*"))
+
+
+def is_comment(text: str) -> bool:
+    """Whether a text is only blank lines and comments."""
+    depth = 0
+    for line in text.split("\n"):
+        was, depth = depth, _depth(line, depth)
+        if not _is_comment(line, was):
+            return False
+    return True
+
+
 def starts_unit(text: str) -> bool:
     """Whether a cell begins with a definition (or is only EXTENDS), not an expression."""
     names, text = take_extends(text)
@@ -146,7 +161,7 @@ def starts_unit(text: str) -> bool:
     depth = 0
     for line in text.split("\n"):
         was, depth = depth, _depth(line, depth)
-        if was or not line.strip() or line.lstrip().startswith(("\\*", "(*")):
+        if _is_comment(line, was):
             continue
         return _keys(line) is not None
     return False
@@ -165,7 +180,7 @@ def split_units(text: str, cell: int, first_line: int = 1) -> list[Unit]:
                 pending.pop(0)
             units.append((keys, [*pending, line], no - len(pending)))
             pending = []
-        elif was or not line.strip() or line.lstrip().startswith(("\\*", "(*")):
+        elif _is_comment(line, was):
             pending.append(line)
         elif units:
             units[-1][1].extend([*pending, line])

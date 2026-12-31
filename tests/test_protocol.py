@@ -111,6 +111,14 @@ def test_a_check_that_fails_in_evaluation_still_shows_the_trace(nb):
     assert nb.run("%trace text").status == "ok"
 
 
+def test_a_cell_of_only_comments_does_nothing(nb):
+    nb.run("A == 1")
+    for code in ("\\* only a comment", "(* only a\nblock comment *)"):
+        cell = nb.run(code)
+        assert (cell.status, cell.kinds()) == ("ok", [])
+    assert nb.run("A").result() == "1"
+
+
 def test_a_definition_after_a_line_comment_with_a_comment_opener_is_kept(nb):
     nb.run("D == 1 \\* see (*\nE == 2")
     assert nb.run("D == 5").text() == "replaced D\n"
