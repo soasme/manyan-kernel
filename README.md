@@ -25,7 +25,7 @@ Out:     Error: Invariant NotSolved is violated.
 The [demo notebook](examples/demo.ipynb) solves the *Die Hard* jug puzzle, with its outputs.
 
 **Status.** This is a pre-1.0 project: magics, messages and Python names can change
-between versions. It is not on PyPI yet. CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) tests
+between versions. CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) tests
 Linux and macOS; Windows is unchecked.
 
 ## Install
@@ -34,9 +34,7 @@ You need Python 3.10 or later. [`manyan`](https://pypi.org/project/manyan/) come
 dependency, with its own executable.
 
 ```sh
-git clone https://github.com/soasme/manyan-kernel
-cd manyan-kernel
-pip install .
+pip install manyan-kernel
 python -m manyan_kernel install --user      # or --sys-prefix, for a virtualenv
 jupyter lab                                  # choose "TLA+ (Manyan)"
 ```

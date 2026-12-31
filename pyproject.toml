@@ -1,6 +1,6 @@
 [project]
 name = "manyan-kernel"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "A Jupyter kernel that checks TLA+ specifications with Manyan"
 readme = "README.md"
 license = "MIT"

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 (2027-01-01)
 
 * Add the kernel: TLA+ cells, a module that definitions are added to, and `%check`, `%simulate`, `%eval`, `%trace`, `%version`, `%reset` and `%%cfg`.
 * Replace an operator where it stood when a cell defines it again; keep the module as it was when a cell fails.
