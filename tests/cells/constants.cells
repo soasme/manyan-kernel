@@ -1,0 +1,24 @@
+CONSTANT N
+VARIABLE x
+Init == x = 0
+Next == x < N /\ x' = x + 1
+Safe == x <= N
+#%%
+%%cfg
+CONSTANT N = 3
+INIT Init
+NEXT Next
+INVARIANT Safe
+CHECK_DEADLOCK FALSE
+#%%
+N * 2
+#%%
+%check
+#%%
+\* the lines after %check are a config for that check alone
+%check
+CONSTANT N = 5
+INIT Init
+NEXT Next
+INVARIANT Safe
+CHECK_DEADLOCK FALSE

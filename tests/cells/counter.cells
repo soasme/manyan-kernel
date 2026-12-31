@@ -1,0 +1,19 @@
+VARIABLE x
+Init == x = 0
+Next == x' = x + 1
+Inv == x < 3
+#%%
+%check
+INIT Init
+NEXT Next
+INVARIANT Inv
+CHECK_DEADLOCK FALSE
+#%%
+%trace text
+#%%
+Next == x < 5 /\ x' = x + 1
+#%%
+%check
+#%%
+\* the trace of a check with no violation is the one before
+%trace

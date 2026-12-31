@@ -1,0 +1,31 @@
+Square(n) == n * n
+#%%
+Cube(n) ==
+  n * Squar(n)
+#%%
+Cube(n) == n * Square(n)
+#%%
+Cube(2)
+#%%
+Bad(n) == n + )
+#%%
+---- MODULE Broken ----
+Foo == Bar
+====
+#%%
+---- MODULE Fine ----
+EXTENDS Integers
+Foo == 4
+====
+#%%
+%nosuchmagic
+#%%
+%trace
+#%%
+%check
+#%%
+Foo
+#%%
+\* a config Manyan refuses is an error of the cell
+%check
+SPECIFICATION Nope

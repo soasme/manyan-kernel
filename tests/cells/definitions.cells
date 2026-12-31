@@ -1,0 +1,27 @@
+VARIABLE x
+Inc(n) == n + 1
+Init == x = 0
+#%%
+\* A redefinition replaces the operator where it stood.
+Inc(n) == n + 10
+#%%
+Inc(1)
+#%%
+\* A cell that fails leaves the module as it was.
+Inc(n) == n + Missing
+#%%
+Inc(1)
+#%%
+Next == x' = Inc(x)
+Twice(n) == Inc(Inc(n))
+#%%
+Twice(0)
+#%%
+\* a cycle is refused
+Inc(n) == Twice(n)
+#%%
+Twice(0)
+#%%
+%reset
+#%%
+Twice(0)

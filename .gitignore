@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+.ruff_cache/
+.pytest_cache/
+*_TTrace_*
+states/
+*.egg-info/
+dist/
+mutants/
+.mutmut-cache

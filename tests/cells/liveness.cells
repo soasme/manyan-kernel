@@ -1,0 +1,11 @@
+---- MODULE Toggle ----
+VARIABLE b
+Init == b = FALSE
+Next == b' = ~b
+Spec == Init /\ [][Next]_b
+Goes == <>[](b = TRUE)
+====
+#%%
+%check
+SPECIFICATION Spec
+PROPERTY Goes

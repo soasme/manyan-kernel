@@ -1,0 +1,62 @@
+=== In [1]
+    ---- MODULE DieHard ----
+    EXTENDS Integers
+    VARIABLES small, big
+    TypeOK == small \in 0..3 /\ big \in 0..5
+    Init == small = 0 /\ big = 0
+    FillSmall == small' = 3 /\ big' = big
+    FillBig == big' = 5 /\ small' = small
+    EmptySmall == small' = 0 /\ big' = big
+    EmptyBig == big' = 0 /\ small' = small
+    SmallToBig == LET poured == IF big + small > 5 THEN 5 - big ELSE small
+                  IN small' = small - poured /\ big' = big + poured
+    BigToSmall == LET poured == IF big + small > 3 THEN 3 - small ELSE big
+                  IN big' = big - poured /\ small' = small + poured
+    Next == \/ FillSmall \/ FillBig \/ EmptySmall \/ EmptyBig \/ SmallToBig \/ BigToSmall
+    NotSolved == big # 4
+    ====
+--- stdout
+defined small, big, TypeOK, Init, FillSmall, FillBig, EmptySmall, EmptyBig, SmallToBig, BigToSmall, Next, NotSolved
+--- reply ok
+
+=== In [2]
+    %check
+    INIT Init
+    NEXT Next
+    INVARIANT TypeOK
+    INVARIANT NotSolved
+--- stdout
+manyan version <version>
+Finished computing initial states: 1 distinct state generated.
+Error: Invariant NotSolved is violated.
+Error: The behavior up to this point is:
+(the trace is shown below)
+73 states generated, 14 distinct states found, 1 states left on queue.
+The depth of the complete state graph search is 7.
+--- display text/html text/markdown text/plain
+| # | action | small | big |
+|---|---|---|---|
+| 1 | Init | 0 | 0 |
+| 2 | FillBig | 0 | **5** |
+| 3 | BigToSmall | **3** | **2** |
+| 4 | EmptySmall | **0** | 2 |
+| 5 | BigToSmall | **2** | **0** |
+| 6 | FillBig | 2 | **5** |
+| 7 | BigToSmall | **3** | **4** |
+--- reply ok
+
+=== In [3]
+    %check
+    INIT Init
+    NEXT Next
+    INVARIANT TypeOK
+--- stdout
+manyan version <version>
+Finished computing initial states: 1 distinct state generated.
+Model checking completed. No error has been found.
+  Estimates of the probability that TLC did not check all reachable states
+  because two distinct states had the same fingerprint:
+  calculated (optimistic):  val = 7.0E-17
+97 states generated, 16 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 8.
+--- reply ok

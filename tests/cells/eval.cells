@@ -1,0 +1,33 @@
+1 + 1
+#%%
+{1, 2} \X {<<3>>}
+#%%
+[a |-> 1, b |-> {2}]
+#%%
+[i \in 1..3 |-> i * i]
+#%%
+[i \in {2, 4} |-> i]
+#%%
+"a string" \o " and more"
+#%%
+%eval Len(<<1, 2, 3>>)
+#%%
+%eval
+  LET s == {1, 2, 3}
+  IN { x * x : x \in s }
+#%%
+Head(<<>>)
+#%%
+%eval 1 \div 0
+#%%
+%eval 1 +
+#%%
+Cardinality(1..4) =
+#%%
+VARIABLES x, y
+Small == x < 3
+#%%
+\* the variables are 0 in an expression
+x + 1
+#%%
+%eval Small /\ y = 0

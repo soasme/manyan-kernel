@@ -1,0 +1,178 @@
+=== In [1]
+    %version
+--- stdout
+manyan-kernel <version>
+manyan <version>
+--- reply ok
+
+=== In [2]
+    EXTENDS Integers
+    VARIABLES small, big
+--- stdout
+defined small, big
+--- reply ok
+
+=== In [3]
+    TypeOK == small \in 0..3 /\ big \in 0..5
+    Init == small = 0 /\ big = 0
+--- stdout
+defined TypeOK, Init
+--- reply ok
+
+=== In [4]
+    FillSmall == small' = 3 /\ big' = big
+    FillBig == big' = 5 /\ small' = small
+    EmptySmall == small' = 0 /\ big' = big
+    EmptyBig == big' = 0 /\ small' = small
+--- stdout
+defined FillSmall, FillBig, EmptySmall, EmptyBig
+--- reply ok
+
+=== In [5]
+    SmallToBig == LET poured == IF big + small > 5 THEN 5 - big ELSE small
+                  IN small' = small - poured /\ big' = big + poured
+    BigToSmall == LET poured == IF big + small > 3 THEN 3 - small ELSE big
+                  IN big' = big - poured /\ small' = small + poured
+--- stdout
+defined SmallToBig, BigToSmall
+--- reply ok
+
+=== In [6]
+    Next == \/ FillSmall \/ FillBig \/ EmptySmall \/ EmptyBig \/ SmallToBig \/ BigToSmall
+--- stdout
+defined Next
+--- reply ok
+
+=== In [7]
+    [i \in 0..3 |-> 5 - i]
+--- result
+(0 :> 5 @@ 1 :> 4 @@ 2 :> 3 @@ 3 :> 2)
+--- reply ok
+
+=== In [8]
+    %eval {n \in 0..5 : TypeOK /\ n = big}
+--- result
+{0}
+--- reply ok
+
+=== In [9]
+    %check
+    INIT Init
+    NEXT Next
+    INVARIANT TypeOK
+--- stdout
+manyan version <version>
+Finished computing initial states: 1 distinct state generated.
+Model checking completed. No error has been found.
+  Estimates of the probability that TLC did not check all reachable states
+  because two distinct states had the same fingerprint:
+  calculated (optimistic):  val = 7.0E-17
+97 states generated, 16 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 8.
+--- reply ok
+
+=== In [10]
+    NotSolved == big # 4
+--- stdout
+defined NotSolved
+--- reply ok
+
+=== In [11]
+    %check
+    INIT Init
+    NEXT Next
+    INVARIANT NotSolved
+--- stdout
+manyan version <version>
+Finished computing initial states: 1 distinct state generated.
+Error: Invariant NotSolved is violated.
+Error: The behavior up to this point is:
+(the trace is shown below)
+73 states generated, 14 distinct states found, 1 states left on queue.
+The depth of the complete state graph search is 7.
+--- display text/html text/markdown text/plain
+| # | action | small | big |
+|---|---|---|---|
+| 1 | Init | 0 | 0 |
+| 2 | FillBig | 0 | **5** |
+| 3 | BigToSmall | **3** | **2** |
+| 4 | EmptySmall | **0** | 2 |
+| 5 | BigToSmall | **2** | **0** |
+| 6 | FillBig | 2 | **5** |
+| 7 | BigToSmall | **3** | **4** |
+--- reply ok
+
+=== In [12]
+    %trace text
+--- display text/plain
+# | action     | small | big
+1 | Init       |   0   |   0
+2 | FillBig    |   0   | * 5
+3 | BigToSmall | * 3   | * 2
+4 | EmptySmall | * 0   |   2
+5 | BigToSmall | * 2   | * 0
+6 | FillBig    |   2   | * 5
+7 | BigToSmall | * 3   | * 4
+(* marks a variable the step changed)
+--- reply ok
+
+=== In [13]
+    NotSolved == big # 5
+--- stdout
+replaced NotSolved
+--- reply ok
+
+=== In [14]
+    %check
+    INIT Init
+    NEXT Next
+    INVARIANT NotSolved
+--- stdout
+manyan version <version>
+Finished computing initial states: 1 distinct state generated.
+Error: Invariant NotSolved is violated.
+Error: The behavior up to this point is:
+(the trace is shown below)
+3 states generated, 3 distinct states found, 1 states left on queue.
+The depth of the complete state graph search is 2.
+--- display text/html text/markdown text/plain
+| # | action | small | big |
+|---|---|---|---|
+| 1 | Init | 0 | 0 |
+| 2 | FillBig | 0 | **5** |
+--- reply ok
+
+=== In [15]
+    NotSolved == big # Four
+--- error TLAError: Unknown operator: `Four'.
+In [15], line 1, col 20:
+    NotSolved == big # Four
+                       ^
+Unknown operator: `Four'.
+--- reply error
+
+=== In [16]
+    NotSolved
+--- result
+TRUE
+--- reply ok
+
+=== In [17]
+    %simulate num=20 -depth 10 -seed 1
+    INIT Init
+    NEXT Next
+    INVARIANT NotSolved
+--- stdout
+manyan version <version>
+Computed 1 initial states...
+Finished computing initial states: 1 distinct state generated.
+Error: Invariant NotSolved is violated.
+Error: The behavior up to this point is:
+(the trace is shown below)
+Progress: 3 states checked, 1 traces generated (trace length: mean=0, var(x)=0, sd=0)
+--- display text/html text/markdown text/plain
+| # | action | small | big |
+|---|---|---|---|
+| 1 | Init | 0 | 0 |
+| 2 | FillBig | 0 | **5** |
+--- reply ok

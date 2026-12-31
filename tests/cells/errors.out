@@ -1,0 +1,93 @@
+=== In [1]
+    Square(n) == n * n
+--- stdout
+defined Square
+--- reply ok
+
+=== In [2]
+    Cube(n) ==
+      n * Squar(n)
+--- error TLAError: Unknown operator: `Squar'.
+In [2], line 2, col 7:
+      n * Squar(n)
+          ^
+Unknown operator: `Squar'.
+--- reply error
+
+=== In [3]
+    Cube(n) == n * Square(n)
+--- stdout
+defined Cube
+--- reply ok
+
+=== In [4]
+    Cube(2)
+--- result
+8
+--- reply ok
+
+=== In [5]
+    Bad(n) == n + )
+--- error TLAError: Encountered ")": unexpected token
+In [5], line 1, col 15:
+    Bad(n) == n + )
+                  ^
+Encountered ")": unexpected token
+--- reply error
+
+=== In [6]
+    ---- MODULE Broken ----
+    Foo == Bar
+    ====
+--- error TLAError: Unknown operator: `Bar'.
+In [6], line 2, col 8:
+    Foo == Bar
+           ^
+Unknown operator: `Bar'.
+--- reply error
+
+=== In [7]
+    ---- MODULE Fine ----
+    EXTENDS Integers
+    Foo == 4
+    ====
+--- stdout
+defined Foo
+--- reply ok
+
+=== In [8]
+    %nosuchmagic
+--- error MagicError: unknown magic %nosuchmagic; the magics are %check, %simulate, %eval, %trace, %version, %reset, %%cfg
+unknown magic %nosuchmagic; the magics are %check, %simulate, %eval, %trace, %version, %reset, %%cfg
+--- reply error
+
+=== In [9]
+    %trace
+--- error TraceError: no counterexample yet: %check found none
+no counterexample yet: %check found none
+--- reply error
+
+=== In [10]
+    %check
+--- error ConfigError: the module has no Spec, nor Init and Next: give a config in the lines after %check, or in a %%cfg cell
+the module has no Spec, nor Init and Next: give a config in the lines after %check, or in a %%cfg cell
+--- reply error
+
+=== In [11]
+    Foo
+--- result
+4
+--- reply ok
+
+=== In [12]
+    \* a config Manyan refuses is an error of the cell
+    %check
+    SPECIFICATION Nope
+--- stdout
+manyan version <version>
+Error: The name Nope specified in the configuration file
+is not defined in the specification.
+--- error TLAError: The name Nope specified in the configuration file
+The name Nope specified in the configuration file
+is not defined in the specification.
+--- reply error
