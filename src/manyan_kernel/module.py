@@ -144,12 +144,20 @@ def _is_comment(line: str, was: int) -> bool:
 
 
 def is_comment(text: str) -> bool:
-    """Whether a text is only blank lines and comments."""
+    """Whether nothing is left of a text but blanks, when its comments are taken out."""
     depth = 0
     for line in text.split("\n"):
-        was, depth = depth, _depth(line, depth)
-        if not _is_comment(line, was):
-            return False
+        pos = 0
+        while True:
+            m = (_NESTS if depth else _OPENS).search(line, pos)
+            if not depth and line[pos : m.start() if m else len(line)].strip():
+                return False
+            if not m or m[0] == "\\*":
+                break
+            if m[0] != "(*" and m[0] != "*)":  # a string
+                return False
+            depth += 1 if m[0] == "(*" else -1
+            pos = m.end()
     return True
 
 
