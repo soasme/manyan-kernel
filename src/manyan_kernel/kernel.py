@@ -213,7 +213,7 @@ class ManyanKernel(Kernel):
         source = self._write(self.module)
         lines = expr.split("\n")
         names = self.module.variables()
-        init = "".join(f" /\\ {v} = 0" for v in names)
+        init = "".join(f"{v} = 0 /\\ " for v in names)  # first: the expression reads them
         step = " /\\ ".join(["_v' = _v", *[f"{v}' = {v}" for v in names], "_v # _v"])
         wrapper = Source(
             "\n".join(
@@ -221,9 +221,9 @@ class ManyanKernel(Kernel):
                     "---- MODULE ManyanEval ----",
                     f"EXTENDS {self.module.name}",
                     "VARIABLE _v",
-                    "_Init == _v = (",
+                    f"_Init == {init}_v = (",
                     *lines,
-                    ")" + init,
+                    ")",
                     f"_Next == {step}",
                     "====",
                 ]

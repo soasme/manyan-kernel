@@ -83,3 +83,23 @@ In [12], line 1, col 1:
     ^
 Encountered ")": unexpected token
 --- reply error
+
+=== In [13]
+    VARIABLES x, y
+    Small == x < 3
+--- stdout
+defined x, y, Small
+--- reply ok
+
+=== In [14]
+    \* the variables are 0 in an expression
+    x + 1
+--- result
+1
+--- reply ok
+
+=== In [15]
+    %eval Small /\ y = 0
+--- result
+TRUE
+--- reply ok

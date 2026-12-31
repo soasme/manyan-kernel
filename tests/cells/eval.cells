@@ -23,3 +23,11 @@ Head(<<>>)
 %eval 1 +
 #%%
 Cardinality(1..4) =
+#%%
+VARIABLES x, y
+Small == x < 3
+#%%
+\* the variables are 0 in an expression
+x + 1
+#%%
+%eval Small /\ y = 0
