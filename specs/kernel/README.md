@@ -5,8 +5,8 @@ kernel. It models what a Jupyter client and a notebook user can see: the
 messages the kernel sends, and the notebook's module a cell builds.
 
 ```
-make check-specs                          # every config, in Manyan
-make check-specs TLC="java ... tlc2.TLC"  # and TLC must say the same
+make check-specs        # every config, in Manyan
+make check-specs-tlc    # and in TLC, which must say the same
 ```
 
 ## What it models
