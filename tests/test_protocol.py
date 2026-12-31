@@ -98,6 +98,19 @@ def test_a_check_streams_its_output_and_shows_the_trace_as_a_table(nb):
     assert list(again.messages[0]["content"]["data"]) == ["text/plain"]
 
 
+def test_a_check_that_fails_in_evaluation_still_shows_the_trace(nb):
+    nb.run("VARIABLE x\nInit == x = 0\nNext == x' = IF x < 2 THEN x + 1 ELSE <<1>>[x]")
+    check = nb.run("%check")
+    assert check.status == "error"
+    assert "Attempted to access index 2" in check.error()["evalue"] + "".join(
+        check.error()["traceback"]
+    )
+    assert "State 1: <Initial predicate>" not in check.lines()
+    [table] = [m for m in check.messages if m["msg_type"] == "display_data"]
+    assert "**2**" in table["content"]["data"]["text/markdown"]
+    assert nb.run("%trace text").status == "ok"
+
+
 def test_a_definition_after_a_line_comment_with_a_comment_opener_is_kept(nb):
     nb.run("D == 1 \\* see (*\nE == 2")
     assert nb.run("D == 5").text() == "replaced D\n"

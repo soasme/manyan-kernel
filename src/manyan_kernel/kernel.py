@@ -282,13 +282,13 @@ class ManyanKernel(Kernel):
 
         out = self.runner.run(["-noTE", "-config", f"{name}.cfg", *args, name], show)
         self._stopped(out)
-        if out.status not in (*checker.ANSWERS, 124, 125):
-            raise self._error(out, name, {name: source})
-        if out.states:
+        if out.states:  # of an answer, or of a check that failed on the way: the trace first
             self.last = out
             self._display(render.trace(out.states, out.actions, out.loop))
         elif hide.hidden:
             self._print("\n".join(hide.hidden))
+        if out.status not in (*checker.ANSWERS, 124, 125):
+            raise self._error(out, name, {name: source})
 
     def _trace(self, how: str) -> None:
         if self.last is None:

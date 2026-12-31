@@ -10,4 +10,5 @@
 * Complete and inspect the names of the module.
 * Add `python -m manyan_kernel install [--user|--sys-prefix|--prefix DIR]`.
 * Keep the definition after a `\* (*` comment or a string with `(*`; a redefinition no longer deletes it.
+* Show the trace when a check fails in evaluation, and keep it for `%trace`.
 * Add the design spec `specs/kernel`, checked in Manyan and TLC.
