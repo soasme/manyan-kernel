@@ -64,11 +64,15 @@ class Source:
         return None
 
 
-def _depth(line: str, depth: int) -> int:
-    """How deep in (* comments *) a line ends. A string, and what follows `\\*`, hold no comment
-    mark; a comment holds no string."""
-    pos = 0
+def _strip(line: str, depth: int) -> tuple[str, int]:
+    """What is left of a line when its (* comments *) and `\\*` comment are taken out, and how
+    deep in comments it ends, `depth` being how deep the line before it ended. A string, and what
+    follows `\\*`, hold no comment mark; a comment holds no string."""
+    code, pos = [], 0
+    from_start = depth > 0 or line.startswith("(*")
     while m := (_NESTS if depth else _OPENS).search(line, pos):
+        if not depth:
+            code.append(line[pos : m.start()])
         pos = m.end()
         if m[0] == "\\*":
             break
@@ -76,7 +80,13 @@ def _depth(line: str, depth: int) -> int:
             depth += 1
         elif m[0] == "*)":
             depth -= 1
-    return depth
+        else:
+            code.append(m[0])
+    else:
+        if not depth:
+            code.append(line[pos:])
+    text = "".join(code)
+    return (text.lstrip() if from_start else text), depth
 
 
 def _closes(text: str, start: int) -> int:
@@ -138,26 +148,13 @@ def _split_commas(text: str) -> list[str]:
     return [*parts, text[start:]]
 
 
-def _is_comment(line: str, was: int) -> bool:
-    """Whether a line is blank or comment, `was` being the depth the line before it ended at."""
-    return bool(was) or not line.strip() or line.lstrip().startswith(("\\*", "(*"))
-
-
 def is_comment(text: str) -> bool:
     """Whether nothing is left of a text but blanks, when its comments are taken out."""
     depth = 0
     for line in text.split("\n"):
-        pos = 0
-        while True:
-            m = (_NESTS if depth else _OPENS).search(line, pos)
-            if not depth and line[pos : m.start() if m else len(line)].strip():
-                return False
-            if not m or m[0] == "\\*":
-                break
-            if m[0] != "(*" and m[0] != "*)":  # a string
-                return False
-            depth += 1 if m[0] == "(*" else -1
-            pos = m.end()
+        code, depth = _strip(line, depth)
+        if code.strip():
+            return False
     return True
 
 
@@ -168,10 +165,9 @@ def starts_unit(text: str) -> bool:
         return True
     depth = 0
     for line in text.split("\n"):
-        was, depth = depth, _depth(line, depth)
-        if _is_comment(line, was):
-            continue
-        return _keys(line) is not None
+        code, depth = _strip(line, depth)
+        if code.strip():
+            return _keys(code) is not None
     return False
 
 
@@ -181,14 +177,14 @@ def split_units(text: str, cell: int, first_line: int = 1) -> list[Unit]:
     pending: list[str] = []
     depth = 0
     for no, line in enumerate(text.split("\n"), first_line):
-        was, depth = depth, _depth(line, depth)
-        keys = None if was else _keys(line)
+        code, depth = _strip(line, depth)
+        keys = _keys(code) if code.strip() else None
         if keys:
             while pending and not pending[0].strip():  # blank lines before the first comment
                 pending.pop(0)
             units.append((keys, [*pending, line], no - len(pending)))
             pending = []
-        elif _is_comment(line, was):
+        elif not code.strip():
             pending.append(line)
         elif units:
             units[-1][1].extend([*pending, line])

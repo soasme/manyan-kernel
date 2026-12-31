@@ -119,6 +119,23 @@ def test_a_cell_of_only_comments_does_nothing(nb):
     assert nb.run("A").result() == "1"
 
 
+def test_a_cell_with_code_after_a_block_comment_runs_the_code(nb):
+    assert nb.run("(* note *) 1 + 1").result() == "2"
+    assert nb.run("(* (* nested *) *) 1").result() == "1"
+    nb.run("(* a *) (* b *) x == 1")
+    assert nb.run("x").result() == "1"
+
+
+def test_a_cell_with_code_after_a_line_comment_runs_the_code(nb):
+    assert nb.run("\\* c\n1 + 1").result() == "2"
+    assert nb.run("\\* c (*\n2 + 2").result() == "4"
+
+
+def test_a_cell_of_two_kinds_of_comment_does_nothing(nb):
+    cell = nb.run("(* a *)\n\\* b")
+    assert (cell.status, cell.kinds()) == ("ok", [])
+
+
 def test_a_definition_after_a_line_comment_with_a_comment_opener_is_kept(nb):
     nb.run("D == 1 \\* see (*\nE == 2")
     assert nb.run("D == 5").text() == "replaced D\n"
