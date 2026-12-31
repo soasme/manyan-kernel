@@ -62,19 +62,12 @@ defined Next
     INVARIANT TypeOK
 --- stdout
 manyan version <version>
---- stdout
 Finished computing initial states: 1 distinct state generated.
---- stdout
 Model checking completed. No error has been found.
---- stdout
   Estimates of the probability that TLC did not check all reachable states
---- stdout
   because two distinct states had the same fingerprint:
---- stdout
   calculated (optimistic):  val = 7.0E-17
---- stdout
 97 states generated, 16 distinct states found, 0 states left on queue.
---- stdout
 The depth of the complete state graph search is 8.
 --- reply ok
 
@@ -91,16 +84,11 @@ defined NotSolved
     INVARIANT NotSolved
 --- stdout
 manyan version <version>
---- stdout
 Finished computing initial states: 1 distinct state generated.
---- stdout
 Error: Invariant NotSolved is violated.
---- stdout
 Error: The behavior up to this point is:
 (the trace is shown below)
---- stdout
 73 states generated, 14 distinct states found, 1 states left on queue.
---- stdout
 The depth of the complete state graph search is 7.
 --- display text/html text/markdown text/plain
 | # | action | small | big |
@@ -141,16 +129,11 @@ replaced NotSolved
     INVARIANT NotSolved
 --- stdout
 manyan version <version>
---- stdout
 Finished computing initial states: 1 distinct state generated.
---- stdout
 Error: Invariant NotSolved is violated.
---- stdout
 Error: The behavior up to this point is:
 (the trace is shown below)
---- stdout
 3 states generated, 3 distinct states found, 1 states left on queue.
---- stdout
 The depth of the complete state graph search is 2.
 --- display text/html text/markdown text/plain
 | # | action | small | big |
@@ -181,16 +164,11 @@ TRUE
     INVARIANT NotSolved
 --- stdout
 manyan version <version>
---- stdout
 Computed 1 initial states...
---- stdout
 Finished computing initial states: 1 distinct state generated.
---- stdout
 Error: Invariant NotSolved is violated.
---- stdout
 Error: The behavior up to this point is:
 (the trace is shown below)
---- stdout
 Progress: 3 states checked, 1 traces generated (trace length: mean=0, var(x)=0, sd=0)
 --- display text/html text/markdown text/plain
 | # | action | small | big |

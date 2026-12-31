@@ -2,10 +2,13 @@
 
 import json
 import os
+import queue
 import re
 import signal
 import subprocess
-from collections.abc import Callable
+import threading
+import time
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -15,6 +18,7 @@ import manyan
 # Manyan's exit statuses that are an answer to a check: no error, a deadlock,
 # an invariant or a property violated.
 ANSWERS = (0, 11, 12, 13)
+BATCH = 0.05  # seconds
 _TRACE_START = re.compile(
     r"Error: (The behavior up to this point is"
     r"|The following behavior constitutes a counter-example)"
@@ -73,7 +77,10 @@ class Runner:
         if proc is not None and proc.poll() is None:
             proc.terminate()
 
-    def run(self, args: list[str], on_line: Callable[[str], None] | None = None) -> Outcome:
+    def run(self, args: list[str], on_lines: Callable[[list[str]], None] | None = None) -> Outcome:
+        """Run Manyan to its end. `on_lines` gets its output as it is written, in batches of what
+        came within a twentieth of a second: a client that is sent a message for each of a
+        million lines drops some."""
         if self.interrupted:
             return Outcome(130, "", True)
         result = self.workdir / "result.json"
@@ -98,12 +105,12 @@ class Runner:
             self.proc = proc
             if self.interrupted:  # an interrupt came before the process was there to stop
                 proc.terminate()
-            lines = []
+            lines: list[str] = []
             try:
-                for line in proc.stdout or ():
-                    lines.append(line)
-                    if on_line:
-                        on_line(line.rstrip("\n"))
+                for batch in _batches(proc):
+                    lines += batch
+                    if on_lines:
+                        on_lines([line.rstrip("\n") for line in batch])
                 try:
                     proc.wait(15)
                 except subprocess.TimeoutExpired:
@@ -121,6 +128,33 @@ class Runner:
         proc = self.proc
         if proc is not None and proc.poll() is None:
             os.kill(proc.pid, signal.SIGKILL)
+
+
+def _batches(proc: subprocess.Popen[str]) -> Iterator[list[str]]:
+    """The lines of a process's output, as batches of what came together. A thread reads, so that
+    this one can wait with a time limit and still run a signal's handler."""
+    found: queue.Queue[str | None] = queue.Queue()
+
+    def read() -> None:
+        for line in proc.stdout or ():
+            found.put(line)
+        found.put(None)
+
+    threading.Thread(target=read, daemon=True).start()
+    ended = False
+    while not ended:
+        item = found.get()
+        batch = []
+        end = time.monotonic() + BATCH
+        while item is not None:
+            batch.append(item)
+            try:
+                item = found.get(timeout=max(end - time.monotonic(), 0))
+            except queue.Empty:
+                break
+        ended = item is None
+        if batch:
+            yield batch
 
 
 def _outcome(status: int, output: str, result: Path, interrupted: bool) -> Outcome:

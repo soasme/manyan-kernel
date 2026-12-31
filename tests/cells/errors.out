@@ -85,9 +85,7 @@ the module has no Spec, nor Init and Next: give a config in the lines after %che
     SPECIFICATION Nope
 --- stdout
 manyan version <version>
---- stdout
 Error: The name Nope specified in the configuration file
---- stdout
 is not defined in the specification.
 --- error TLAError: The name Nope specified in the configuration file
 The name Nope specified in the configuration file

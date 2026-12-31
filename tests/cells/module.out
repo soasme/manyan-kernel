@@ -23,19 +23,12 @@ defined Small
     INVARIANT Small
 --- stdout
 manyan version <version>
---- stdout
 Finished computing initial states: 1 distinct state generated.
---- stdout
 Model checking completed. No error has been found.
---- stdout
   Estimates of the probability that TLC did not check all reachable states
---- stdout
   because two distinct states had the same fingerprint:
---- stdout
   calculated (optimistic):  val = 1.6E-19
---- stdout
 4 states generated, 3 distinct states found, 0 states left on queue.
---- stdout
 The depth of the complete state graph search is 3.
 --- reply ok
 

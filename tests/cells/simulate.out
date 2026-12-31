@@ -14,16 +14,11 @@ defined x, Init, Next, Inv
     INVARIANT Inv
 --- stdout
 manyan version <version>
---- stdout
 Computed 1 initial states...
---- stdout
 Finished computing initial states: 1 distinct state generated.
---- stdout
 Error: Invariant Inv is violated.
---- stdout
 Error: The behavior up to this point is:
 (the trace is shown below)
---- stdout
 Progress: 5 states checked, 1 traces generated (trace length: mean=0, var(x)=0, sd=0)
 --- display text/html text/markdown text/plain
 | # | action | x |

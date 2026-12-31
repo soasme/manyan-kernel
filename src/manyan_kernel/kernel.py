@@ -276,9 +276,9 @@ class ManyanKernel(Kernel):
             args = ["-workers", "auto", *args]
         hide = checker.TraceHider()
 
-        def show(line: str) -> None:
-            if (text := hide(line)) is not None:
-                self._print(text)
+        def show(batch: list[str]) -> None:
+            if shown := [t for line in batch if (t := hide(line)) is not None]:
+                self._print("\n".join(shown))
 
         out = self.runner.run(["-noTE", "-config", f"{name}.cfg", *args, name], show)
         self._stopped(out)

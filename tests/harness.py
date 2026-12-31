@@ -113,13 +113,34 @@ class Notebook:
         raise TimeoutError(f"no {text!r} from a request that runs")
 
     def processes(self) -> list[int]:
-        """The Manyan processes this notebook's kernel started and that are still there."""
-        found = subprocess.run(["ps", "-eo", "pid=,args="], capture_output=True, text=True).stdout
-        return [
-            int(line.split(None, 1)[0])
-            for line in found.splitlines()
-            if self.dir in line and "-DTLA-Library" in line
+        """The Manyan processes of this notebook's kernel that are alive: those that name its
+        directory, and the kernel's descendants."""
+        table = subprocess.run(
+            ["ps", "-eo", "pid=,ppid=,stat=,args="], capture_output=True, text=True
+        ).stdout
+        rows = [line.split(None, 3) for line in table.splitlines()]
+        parent = {int(r[0]): int(r[1]) for r in rows if len(r) == 4 and "Z" not in r[2]}
+        kernel = self.manager.provisioner.pid  # ty: ignore[possibly-unbound-attribute]
+        found = [
+            int(r[0])
+            for r in rows
+            if len(r) == 4 and "Z" not in r[2] and self.dir in r[3] and "-DTLA-Library" in r[3]
         ]
+        for pid in parent:
+            up = pid
+            while up in parent and up != kernel:
+                up = parent[up]
+            if up == kernel and pid != kernel and pid not in found:
+                found.append(pid)
+        return found
+
+    def alive(self, pids: list[int]) -> list[int]:
+        """Those of the processes that are still there."""
+        table = subprocess.run(["ps", "-eo", "pid=,stat="], capture_output=True, text=True).stdout
+        live = {
+            int(r[0]) for r in map(str.split, table.splitlines()) if len(r) == 2 and "Z" not in r[1]
+        }
+        return [p for p in pids if p in live]
 
     def close(self) -> None:
         self.client.stop_channels()

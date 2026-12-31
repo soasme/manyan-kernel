@@ -15,16 +15,11 @@ defined x, Init, Next, Inv
     CHECK_DEADLOCK FALSE
 --- stdout
 manyan version <version>
---- stdout
 Finished computing initial states: 1 distinct state generated.
---- stdout
 Error: Invariant Inv is violated.
---- stdout
 Error: The behavior up to this point is:
 (the trace is shown below)
---- stdout
 4 states generated, 4 distinct states found, 0 states left on queue.
---- stdout
 The depth of the complete state graph search is 4.
 --- display text/html text/markdown text/plain
 | # | action | x |
@@ -56,16 +51,11 @@ replaced Next
     %check
 --- stdout
 manyan version <version>
---- stdout
 Finished computing initial states: 1 distinct state generated.
---- stdout
 Error: Deadlock reached.
---- stdout
 Error: The behavior up to this point is:
 (the trace is shown below)
---- stdout
 6 states generated, 6 distinct states found, 0 states left on queue.
---- stdout
 The depth of the complete state graph search is 6.
 --- display text/html text/markdown text/plain
 | # | action | x |

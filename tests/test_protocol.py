@@ -137,13 +137,14 @@ def test_a_restart_ends_the_check_and_starts_with_an_empty_module(nb):
     nb.run(FOREVER)
     check = nb.send(CHECK_FOREVER)
     nb.stream_until(check, "Finished computing initial states")
-    assert nb.processes()
+    running = nb.processes()
+    assert running
     nb.manager.restart_kernel(now=True)
     nb.client.wait_for_ready(timeout=60)
     deadline = time.monotonic() + 10
-    while nb.processes() and time.monotonic() < deadline:
+    while nb.alive(running) and time.monotonic() < deadline:
         time.sleep(0.1)
-    assert nb.processes() == []
+    assert nb.alive(running) == []
     nb.cells.clear()  # the counts begin again with the new kernel
     assert nb.run("A").status == "error"
     assert nb.cells[0].count == 1

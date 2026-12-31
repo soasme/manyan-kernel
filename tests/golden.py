@@ -48,11 +48,18 @@ def normalize(text: str) -> str:
 def transcript(cell: Cell) -> str:
     out = [f"=== In [{cell.count}]"]
     out += [f"    {line}".rstrip() for line in cell.code.split("\n")]
+    streams: list[str] = []  # how output is cut into messages depends on timing: join them
     for m in cell.messages:
         c, kind = m["content"], m["msg_type"]
         if kind == "stream":
-            out += [f"--- {c['name']}", c["text"].rstrip("\n")]
-        elif kind == "execute_result":
+            if streams and streams[-1] == c["name"]:
+                out.append(c["text"].rstrip("\n"))
+            else:
+                out += [f"--- {c['name']}", c["text"].rstrip("\n")]
+            streams = [c["name"]]
+            continue
+        streams = []
+        if kind == "execute_result":
             out += ["--- result", c["data"]["text/plain"]]
         elif kind == "display_data":
             out += [
