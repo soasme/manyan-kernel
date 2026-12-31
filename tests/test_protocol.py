@@ -98,6 +98,12 @@ def test_a_check_streams_its_output_and_shows_the_trace_as_a_table(nb):
     assert list(again.messages[0]["content"]["data"]) == ["text/plain"]
 
 
+def test_a_definition_after_a_line_comment_with_a_comment_opener_is_kept(nb):
+    nb.run("D == 1 \\* see (*\nE == 2")
+    assert nb.run("D == 5").text() == "replaced D\n"
+    assert nb.run("E").result() == "2"
+
+
 def test_a_check_with_no_config_uses_init_and_next(nb):
     nb.run(COUNTER)
     nb.run("Next == x < 3 /\\ x' = Inc(x)")

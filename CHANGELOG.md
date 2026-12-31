@@ -9,4 +9,5 @@
 * Stream the output of a check as Manyan writes it; stop the check on interrupt and end it on restart.
 * Complete and inspect the names of the module.
 * Add `python -m manyan_kernel install [--user|--sys-prefix|--prefix DIR]`.
+* Keep the definition after a `\* (*` comment or a string with `(*`; a redefinition no longer deletes it.
 * Add the design spec `specs/kernel`, checked in Manyan and TLC.

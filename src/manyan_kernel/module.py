@@ -12,6 +12,8 @@ NAME = "Notebook"
 EXTENDS = ("Integers", "Sequences", "FiniteSets", "TLC")
 
 _NAMED = re.compile(r"(?:LOCAL\s+)?([A-Za-z_]\w*)\s*(?:\([^)]*\)|\[[^\]]*\])?\s*==")
+_OPENS = re.compile(r'"(?:[^"\\]|\\.)*"?|\\\*|\(\*')  # outside a comment: a string, `\*`, `(*`
+_NESTS = re.compile(r"\(\*|\*\)")  # in a comment
 _INFIX = re.compile(r"(?:LOCAL\s+)?\w+\s+([^\w\s]\S*)\s+\w+\s*==")
 _DECL = re.compile(r"(VARIABLES?|CONSTANTS?)\b(.*)", re.S)
 _RECURSIVE = re.compile(r"RECURSIVE\b(.*)", re.S)
@@ -62,9 +64,17 @@ class Source:
 
 
 def _depth(line: str, depth: int) -> int:
-    """How deep in (* comments *) a line ends."""
-    for token in re.findall(r"\(\*|\*\)", line):
-        depth = depth + 1 if token == "(*" else max(depth - 1, 0)
+    """How deep in (* comments *) a line ends. A string, and what follows `\\*`, hold no comment
+    mark; a comment holds no string."""
+    pos = 0
+    while m := (_NESTS if depth else _OPENS).search(line, pos):
+        pos = m.end()
+        if m[0] == "\\*":
+            break
+        if m[0] == "(*":
+            depth += 1
+        elif m[0] == "*)":
+            depth -= 1
     return depth
 
 

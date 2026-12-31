@@ -36,6 +36,20 @@ def test_a_block_comment_hides_what_looks_like_a_definition():
     assert units[1].text.startswith("(* old")
 
 
+def test_a_line_comment_that_holds_a_block_comment_opener_hides_nothing():
+    assert keys("D == 1 \\* see (*\nE == 2") == ["D", "E"]
+
+
+def test_a_block_comment_opener_in_a_string_hides_nothing():
+    assert keys('D == "(*"\nE == 2') == ["D", "E"]
+
+
+def test_a_redefinition_keeps_the_definition_after_it():
+    module = Module().define(split_units("D == 1 \\* see (*\nE == 2", 1))
+    module = module.define(split_units("D == 5", 2))
+    assert [(u.key, u.text) for u in module.units] == [("D", "D == 5"), ("E", "E == 2")]
+
+
 def test_a_declaration_of_several_names_is_a_unit_each():
     units = split_units("VARIABLES x, y\nCONSTANT F(_, _), N", 1)
     assert [(u.key, u.text) for u in units] == [
