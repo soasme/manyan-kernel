@@ -98,6 +98,50 @@ def test_a_check_streams_its_output_and_shows_the_trace_as_a_table(nb):
     assert list(again.messages[0]["content"]["data"]) == ["text/plain"]
 
 
+def test_a_check_that_fails_in_evaluation_still_shows_the_trace(nb):
+    nb.run("VARIABLE x\nInit == x = 0\nNext == x' = IF x < 2 THEN x + 1 ELSE <<1>>[x]")
+    check = nb.run("%check")
+    assert check.status == "error"
+    assert "Attempted to access index 2" in check.error()["evalue"] + "".join(
+        check.error()["traceback"]
+    )
+    assert "State 1: <Initial predicate>" not in check.lines()
+    [table] = [m for m in check.messages if m["msg_type"] == "display_data"]
+    assert "**2**" in table["content"]["data"]["text/markdown"]
+    assert nb.run("%trace text").status == "ok"
+
+
+def test_a_cell_of_only_comments_does_nothing(nb):
+    nb.run("A == 1")
+    for code in ("\\* only a comment", "(* only a\nblock comment *)"):
+        cell = nb.run(code)
+        assert (cell.status, cell.kinds()) == ("ok", [])
+    assert nb.run("A").result() == "1"
+
+
+def test_a_cell_with_code_after_a_block_comment_runs_the_code(nb):
+    assert nb.run("(* note *) 1 + 1").result() == "2"
+    assert nb.run("(* (* nested *) *) 1").result() == "1"
+    nb.run("(* a *) (* b *) x == 1")
+    assert nb.run("x").result() == "1"
+
+
+def test_a_cell_with_code_after_a_line_comment_runs_the_code(nb):
+    assert nb.run("\\* c\n1 + 1").result() == "2"
+    assert nb.run("\\* c (*\n2 + 2").result() == "4"
+
+
+def test_a_cell_of_two_kinds_of_comment_does_nothing(nb):
+    cell = nb.run("(* a *)\n\\* b")
+    assert (cell.status, cell.kinds()) == ("ok", [])
+
+
+def test_a_definition_after_a_line_comment_with_a_comment_opener_is_kept(nb):
+    nb.run("D == 1 \\* see (*\nE == 2")
+    assert nb.run("D == 5").text() == "replaced D\n"
+    assert nb.run("E").result() == "2"
+
+
 def test_a_check_with_no_config_uses_init_and_next(nb):
     nb.run(COUNTER)
     nb.run("Next == x < 3 /\\ x' = Inc(x)")

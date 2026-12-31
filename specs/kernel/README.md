@@ -12,7 +12,7 @@ make check-specs-tlc    # and in TLC, which must say the same
 ## What it models
 
 * A client sends **requests** (a definition, a whole module, `%check`,
-  an expression, `%reset`), **interrupts** and **restarts**. A cell may be
+  an expression, `%reset`, a cell of only comments), **interrupts** and **restarts**. A cell may be
   refused by the TLA+ tools (`ok = FALSE`) or by the module (`invalid`).
 * The kernel runs one request at a time: `busy`, the output, one outcome
   (`result` or `error`), one `reply`, `idle`. `log` is that order.
@@ -31,7 +31,9 @@ make check-specs-tlc    # and in TLC, which must say the same
 | `ModuleOk` | The module is always well formed: each definition uses only those above it, and a name is defined once. |
 | `FailedKeeps` | A cell that fails (syntax, invalid, failed, interrupted) leaves the module as it was. |
 | `OnlyDefsChange` | Only a definition, a module cell or `%reset` changes the module; `%check` and `%eval` do not. |
+| `CommentDoesNothing` | A cell of only comments succeeds, with no output, and leaves the module as it was. |
 | `RedefReplaces` | A definition that works replaces its operator where it stood, or is added at the end; no other definition moves. |
+| `TraceShown` | A check whose process wrote a counterexample shows it, also when the check then fails: the error comes after the trace, not instead of it. |
 | `Ordered` | Per request: `busy` with the next execution count, the output in order (1, 2, 3, ...), one outcome, one `reply` with the same count, then `idle`; one request at a time within a kernel. |
 | `ReplyOnce` | A request gets at most one `execute_reply`, and none unless it was started. |
 | `NoLoss` | `idle` comes only after every line the process wrote was streamed, an interrupt or a crash included. |
@@ -61,6 +63,8 @@ is not vacuous.
 |---|---|---|
 | `Kernel_commit_first.cfg` | the module is changed before the cell is validated | `FailedKeeps` |
 | `Kernel_forward_ref.cfg` | a redefinition may use a name defined below it | `ModuleOk` |
+| `Kernel_comment_fails.cfg` | a cell of only comments is an error | `CommentDoesNothing` |
+| `Kernel_hide_trace.cfg` | a failed check shows no trace | `TraceShown` |
 | `Kernel_sticky.cfg` | an interrupt at an idle kernel aborts the next cell | `OnlyInterrupted` |
 | `Kernel_no_kill.cfg` | a restart leaves the check's process running | `NoOrphan` |
 | `Kernel_count_kept.cfg` | a restart does not reset the execution count | `Ordered` |

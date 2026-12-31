@@ -11,7 +11,10 @@ from dataclasses import dataclass, replace
 NAME = "Notebook"
 EXTENDS = ("Integers", "Sequences", "FiniteSets", "TLC")
 
-_NAMED = re.compile(r"(?:LOCAL\s+)?([A-Za-z_]\w*)\s*(?:\([^)]*\)|\[[^\]]*\])?\s*==")
+_NAMED = re.compile(r"(?:LOCAL\s+)?([A-Za-z_]\w*)\s*")
+_DEFINES = re.compile(r"\s*==")
+_OPENS = re.compile(r'"(?:[^"\\]|\\.)*"?|\\\*|\(\*')  # outside a comment: a string, `\*`, `(*`
+_NESTS = re.compile(r"\(\*|\*\)")  # in a comment
 _INFIX = re.compile(r"(?:LOCAL\s+)?\w+\s+([^\w\s]\S*)\s+\w+\s*==")
 _DECL = re.compile(r"(VARIABLES?|CONSTANTS?)\b(.*)", re.S)
 _RECURSIVE = re.compile(r"RECURSIVE\b(.*)", re.S)
@@ -61,11 +64,51 @@ class Source:
         return None
 
 
-def _depth(line: str, depth: int) -> int:
-    """How deep in (* comments *) a line ends."""
-    for token in re.findall(r"\(\*|\*\)", line):
-        depth = depth + 1 if token == "(*" else max(depth - 1, 0)
-    return depth
+def _strip(line: str, depth: int) -> tuple[str, int]:
+    """What is left of a line when its (* comments *) and `\\*` comment are taken out, and how
+    deep in comments it ends, `depth` being how deep the line before it ended. A string, and what
+    follows `\\*`, hold no comment mark; a comment holds no string."""
+    code, pos = [], 0
+    from_start = depth > 0 or line.startswith("(*")
+    while m := (_NESTS if depth else _OPENS).search(line, pos):
+        if not depth:
+            code.append(line[pos : m.start()])
+        pos = m.end()
+        if m[0] == "\\*":
+            break
+        if m[0] == "(*":
+            depth += 1
+        elif m[0] == "*)":
+            depth -= 1
+        else:
+            code.append(m[0])
+    else:
+        if not depth:
+            code.append(line[pos:])
+    text = "".join(code)
+    return (text.lstrip() if from_start else text), depth
+
+
+def _closes(text: str, start: int) -> int:
+    """Where the bracket at `start` is closed, or -1."""
+    depth = 0
+    for i in range(start, len(text)):
+        depth += (text[i] in "([") - (text[i] in ")]")
+        if depth == 0:
+            return i
+    return -1
+
+
+def _named(line: str) -> str | None:
+    """The name a definition `Name == `, `Name(params) == ` or `Name[bounds] == ` gives."""
+    if not (m := _NAMED.match(line)):
+        return None
+    end = m.end()
+    if line[end : end + 1] in ("(", "["):
+        if (end := _closes(line, end)) < 0:
+            return None
+        end += 1
+    return m[1] if _DEFINES.match(line, end) else None
 
 
 def _declared(word: str, rest: str) -> list[tuple[str, str]]:
@@ -87,7 +130,9 @@ def _keys(line: str) -> list[tuple[str, str]] | None:
         return [(m[1].strip(" =") if m[1] else "ASSUME " + " ".join(line.split()), "")]
     if _INSTANCE.match(line):
         return [("INSTANCE " + " ".join(line.split()), "")]
-    if m := _NAMED.match(line) or _INFIX.match(line):
+    if name := _named(line):
+        return [(name, "")]
+    if m := _INFIX.match(line):
         return [(m[1], "")]
     return None
 
@@ -103,6 +148,16 @@ def _split_commas(text: str) -> list[str]:
     return [*parts, text[start:]]
 
 
+def is_comment(text: str) -> bool:
+    """Whether nothing is left of a text but blanks, when its comments are taken out."""
+    depth = 0
+    for line in text.split("\n"):
+        code, depth = _strip(line, depth)
+        if code.strip():
+            return False
+    return True
+
+
 def starts_unit(text: str) -> bool:
     """Whether a cell begins with a definition (or is only EXTENDS), not an expression."""
     names, text = take_extends(text)
@@ -110,10 +165,9 @@ def starts_unit(text: str) -> bool:
         return True
     depth = 0
     for line in text.split("\n"):
-        was, depth = depth, _depth(line, depth)
-        if was or not line.strip() or line.lstrip().startswith(("\\*", "(*")):
-            continue
-        return _keys(line) is not None
+        code, depth = _strip(line, depth)
+        if code.strip():
+            return _keys(code) is not None
     return False
 
 
@@ -123,14 +177,14 @@ def split_units(text: str, cell: int, first_line: int = 1) -> list[Unit]:
     pending: list[str] = []
     depth = 0
     for no, line in enumerate(text.split("\n"), first_line):
-        was, depth = depth, _depth(line, depth)
-        keys = None if was else _keys(line)
+        code, depth = _strip(line, depth)
+        keys = _keys(code) if code.strip() else None
         if keys:
             while pending and not pending[0].strip():  # blank lines before the first comment
                 pending.pop(0)
             units.append((keys, [*pending, line], no - len(pending)))
             pending = []
-        elif was or not line.strip() or line.lstrip().startswith(("\\*", "(*")):
+        elif not code.strip():
             pending.append(line)
         elif units:
             units[-1][1].extend([*pending, line])

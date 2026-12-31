@@ -72,10 +72,12 @@ ValidDef(m, d) == d.uses \subseteq (IF "forward_ref" \in Bugs THEN Names(m) ELSE
 Req(id, kind, arg, ok) == [id |-> id, kind |-> kind, arg |-> arg, ok |-> ok]
 NoReq == Req(0, "none", "-", TRUE)
 
-\* ok: the TLA+ tools accept the cell's text.
+\* ok: the TLA+ tools accept the cell's text. For a check, arg says the process writes a
+\* counterexample ("trace") or not ("-"), whether it then ends well or fails.
 Reqs(id) == {Req(id, "def", d, ok) : d \in Defs, ok \in BOOLEAN}
       \cup {Req(id, "module", m, ok) : m \in Mods, ok \in BOOLEAN}
-      \cup {Req(id, "check", "-", ok) : ok \in BOOLEAN}
+      \cup {Req(id, "check", t, ok) : t \in {"-", "trace"}, ok \in BOOLEAN}
+      \cup {Req(id, "comment", "-", TRUE)}
       \cup {Req(id, "eval", "-", ok) : ok \in BOOLEAN}
       \cup {Req(id, "reset", "-", TRUE)}
 
@@ -120,6 +122,7 @@ Verdict(s, r) == Msg(IF s = "ok" THEN "result" ELSE "error", cur.id, 0, s, r)
 Run == /\ stage = "run" /\ ~Checks(cur)
        /\ LET aborted == outcome = "interrupted"
               valid == /\ ~aborted /\ cur.ok
+                       /\ ~("comment_fails" \in Bugs /\ cur.kind = "comment")
                        /\ (cur.kind = "def" => ValidDef(module, cur.arg))
                        /\ (cur.kind = "module" => WellFormed(cur.arg))
               s == IF valid THEN "ok" ELSE "error"
@@ -165,8 +168,12 @@ Collect == /\ stage = "run" /\ Checks(cur) /\ cur.id \notin procs /\ outcome # "
                   r == CASE outcome = "ok" -> "-"
                          [] outcome = "failed" -> "failed"
                          [] OTHER -> "interrupt"
+                  shown == cur.arg = "trace" /\ outcome # "interrupted"
+                           /\ ~("hide_trace_on_failure" \in Bugs /\ outcome = "failed")
               IN /\ status' = s /\ reason' = r
-                 /\ log' = Append(log, Verdict(s, r))
+                 /\ log' = IF shown THEN Append(Append(log, Msg("trace", cur.id, 0, "-", "-")),
+                                                Verdict(s, r))
+                           ELSE Append(log, Verdict(s, r))
            /\ stage' = "done"
            /\ UNCHANGED <<sent, inbox, st, cur, count, before, module, procs, written, got,
                           outcome, hit, pend, epoch, interrupts, restarts>>
@@ -243,6 +250,11 @@ FailedKeeps == stage \in {"done", "replied"} /\ status = "error" => module = bef
 OnlyDefsChange == stage \in {"done", "replied"} /\ cur.kind \notin {"def", "module", "reset"}
                   => module = before
 
+\* A cell of only comments does nothing: it succeeds, with no output.
+CommentDoesNothing == stage \in {"done", "replied"} /\ cur.kind = "comment"
+                      => status = "ok" /\ module = before
+                         /\ Idx(cur.id, "stream") = {} /\ Idx(cur.id, "trace") = {}
+
 \* A definition that works replaces its operator where it stood, or is added at the end;
 \* nothing else moves.
 RedefReplaces ==
@@ -267,6 +279,9 @@ Ordered ==
                 /\ Num(m.id, "busy") = 1 /\ \A j \in Idx(m.id, "busy") : j < i
                 /\ \A t \in {"result", "error", "reply", "idle"} : \A j \in Idx(m.id, t) : j > i
                 /\ m.n = 1 + Cardinality({j \in Idx(m.id, "stream") : j < i})
+          [] m.t = "trace" ->
+                /\ \A j \in Idx(m.id, "busy") : j < i
+                /\ \A t \in {"trace", "result", "error", "reply", "idle"} : \A j \in Idx(m.id, t) : j >= i
           [] m.t \in {"result", "error"} ->
                 /\ \A j \in Idx(m.id, "busy") : j < i
                 /\ \A t \in {"result", "error", "reply", "idle"} : \A j \in Idx(m.id, t) : j >= i
@@ -282,6 +297,11 @@ Ordered ==
 
 \* Exactly one execute_reply for a request, and never for one not started.
 ReplyOnce == \A id \in 1..sent : Num(id, "reply") <= 1 /\ (Num(id, "reply") = 1 => Num(id, "busy") = 1)
+
+\* A check whose process wrote a counterexample shows it, though the check then failed: the error
+\* comes after the trace, never instead of it. Not so when the check was interrupted.
+TraceShown == stage \in {"done", "replied"} /\ Checks(cur) /\ cur.arg = "trace"
+              /\ outcome \in {"ok", "failed"} => Num(cur.id, "trace") = 1
 
 \* Idle comes only when every line the process wrote has been streamed.
 NoLoss == \A i \in 1..Len(log) : log[i].t = "idle" => Num(log[i].id, "stream") = log[i].n
