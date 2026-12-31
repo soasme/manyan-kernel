@@ -26,8 +26,8 @@ jobs:
       - run: uv build
       - name: The sdist and wheel ship no build or test caches
         run: |
-          ! tar tzf dist/*.tar.gz | grep -E '/\.(tools|venv|pytest_cache|ruff_cache)/|/mutants/|\.jar$'
-          ! unzip -l dist/*.whl | grep -E '\.(tools|venv)/|\.jar$'
+          if tar tzf dist/*.tar.gz | grep -E '/\.(tools|venv|pytest_cache|ruff_cache)/|/mutants/|\.jar$'; then exit 1; fi
+          if unzip -l dist/*.whl | grep -E '\.(tools|venv)/|\.jar$'; then exit 1; fi
       - name: The wheel installs, and its kernel starts and checks a spec
         run: |
           python -m venv /tmp/try
