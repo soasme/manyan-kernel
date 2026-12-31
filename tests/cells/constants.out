@@ -1,0 +1,72 @@
+=== In [1]
+    CONSTANT N
+    VARIABLE x
+    Init == x = 0
+    Next == x < N /\ x' = x + 1
+    Safe == x <= N
+--- stdout
+defined N, x, Init, Next, Safe
+--- reply ok
+
+=== In [2]
+    %%cfg
+    CONSTANT N = 3
+    INIT Init
+    NEXT Next
+    INVARIANT Safe
+    CHECK_DEADLOCK FALSE
+--- stdout
+config of 5 lines for %check
+--- reply ok
+
+=== In [3]
+    N * 2
+--- result
+6
+--- reply ok
+
+=== In [4]
+    %check
+--- stdout
+manyan version <version>
+--- stdout
+Finished computing initial states: 1 distinct state generated.
+--- stdout
+Model checking completed. No error has been found.
+--- stdout
+  Estimates of the probability that TLC did not check all reachable states
+--- stdout
+  because two distinct states had the same fingerprint:
+--- stdout
+  calculated (optimistic):  val = 0.0
+--- stdout
+4 states generated, 4 distinct states found, 0 states left on queue.
+--- stdout
+The depth of the complete state graph search is 4.
+--- reply ok
+
+=== In [5]
+    \* the lines after %check are a config for that check alone
+    %check
+    CONSTANT N = 5
+    INIT Init
+    NEXT Next
+    INVARIANT Safe
+    CHECK_DEADLOCK FALSE
+--- stdout
+manyan version <version>
+--- stdout
+Finished computing initial states: 1 distinct state generated.
+--- stdout
+Model checking completed. No error has been found.
+--- stdout
+  Estimates of the probability that TLC did not check all reachable states
+--- stdout
+  because two distinct states had the same fingerprint:
+--- stdout
+  calculated (optimistic):  val = 0.0
+--- stdout
+6 states generated, 6 distinct states found, 0 states left on queue.
+--- stdout
+The depth of the complete state graph search is 6.
+--- reply ok

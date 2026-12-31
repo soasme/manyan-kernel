@@ -48,8 +48,9 @@ def verdict(report):
              if re.match(r"Error: (Invariant|Temporal)|Model checking completed|\d+ states generated|The depth", line)]
     if any(line.startswith("Error: Temporal") for line in lines):
         lines = [line for line in lines if line.startswith("Error:")]
-    return [re.sub(r"Error: (Invariant|Temporal property) (\w+) (is|was) violated.*", r"violated \2", line)
-            for line in lines]
+    # TLC does not name the property it says was violated
+    lines = [re.sub(r"Error: Temporal propert.*", "violated a property", line) for line in lines]
+    return [re.sub(r"Error: Invariant (\w+) is violated.*", r"violated \1", line) for line in lines]
 
 
 def check(manyan, tlc, tla, cfg):
@@ -64,7 +65,9 @@ def check(manyan, tlc, tla, cfg):
     if tlc:
         theirs = run(tlc + ["-workers", "4"], tla, cfg)
         if hunt:   # a violated invariant's counts depend on the order the states are met in
-            same = [v for v in verdict(theirs) if v.startswith("violated")] == [v for v in verdict(mine) if v.startswith("violated")]
+            same = [v for v in verdict(theirs) if v.startswith("violated")] == [
+                v for v in verdict(mine) if v.startswith("violated")
+            ]
         else:
             same = verdict(theirs) == verdict(mine)
         if not same:
@@ -79,6 +82,7 @@ def main():
     parser.add_argument("--specs", type=Path, default=Path(__file__).parent)
     args = parser.parse_args()
     manyan, tlc = shlex.split(args.engine), args.tlc and shlex.split(args.tlc)
+    manyan[0] = str(Path(shutil.which(manyan[0]) or manyan[0]).resolve())  # checks run elsewhere
     todo = list(configs(args.specs))
     failed = 0
     with ThreadPoolExecutor(2) as pool:

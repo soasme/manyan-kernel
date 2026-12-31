@@ -29,7 +29,7 @@ def problems(output: str, module: str) -> list[Problem]:
     module of a place that names none."""
     found = [Problem(m[4].strip(), m[3], int(m[1]), int(m[2])) for m in _SANY.finditer(output)]
     if found:
-        return found
+        return list(dict.fromkeys(found))  # SANY says a problem once for each module that has it
     if m := _PARSE.search(output):
         return [Problem(m[1], m[4], int(m[2]), int(m[3]))]
     if m := _LEXICAL.search(output):

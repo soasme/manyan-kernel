@@ -1,0 +1,80 @@
+=== In [1]
+    VARIABLE x
+    Inc(n) == n + 1
+    Init == x = 0
+--- stdout
+defined x, Inc, Init
+--- reply ok
+
+=== In [2]
+    \* A redefinition replaces the operator where it stood.
+    Inc(n) == n + 10
+--- stdout
+replaced Inc
+--- reply ok
+
+=== In [3]
+    Inc(1)
+--- result
+11
+--- reply ok
+
+=== In [4]
+    \* A cell that fails leaves the module as it was.
+    Inc(n) == n + Missing
+--- error TLAError: Unknown operator: `Missing'.
+In [4], line 2, col 15:
+    Inc(n) == n + Missing
+                  ^
+Unknown operator: `Missing'.
+--- reply error
+
+=== In [5]
+    Inc(1)
+--- result
+11
+--- reply ok
+
+=== In [6]
+    Next == x' = Inc(x)
+    Twice(n) == Inc(Inc(n))
+--- stdout
+defined Next, Twice
+--- reply ok
+
+=== In [7]
+    Twice(0)
+--- result
+20
+--- reply ok
+
+=== In [8]
+    \* a cycle is refused
+    Inc(n) == Twice(n)
+--- error TLAError: Unknown operator: `Twice'.
+In [8], line 2, col 11:
+    Inc(n) == Twice(n)
+              ^
+Unknown operator: `Twice'.
+--- reply error
+
+=== In [9]
+    Twice(0)
+--- result
+20
+--- reply ok
+
+=== In [10]
+    %reset
+--- stdout
+the module is empty
+--- reply ok
+
+=== In [11]
+    Twice(0)
+--- error TLAError: Unknown operator: `Twice'.
+In [11], line 1, col 1:
+    Twice(0)
+    ^
+Unknown operator: `Twice'.
+--- reply error

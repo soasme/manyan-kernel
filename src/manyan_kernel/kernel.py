@@ -1,6 +1,7 @@
 """The kernel. Its behaviour is specs/kernel/Kernel.tla."""
 
 import contextlib
+import os
 import shlex
 import shutil
 import signal
@@ -49,7 +50,12 @@ class ManyanKernel(Kernel):
 
     def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
-        self.workdir = Path(tempfile.mkdtemp(prefix="manyan-kernel-"))
+        # MANYAN_KERNEL_DIR keeps the files the kernel gives Manyan, to look at them
+        if keep := os.environ.get("MANYAN_KERNEL_DIR"):
+            self.workdir = Path(keep) / f"kernel-{os.getpid()}"
+            self.workdir.mkdir(parents=True, exist_ok=True)
+        else:
+            self.workdir = Path(tempfile.mkdtemp(prefix="manyan-kernel-"))
         self.runner = checker.Runner(self.workdir, Path.cwd())
         self.module = Module()
         self.cfg = ""
@@ -132,7 +138,7 @@ class ManyanKernel(Kernel):
             extends, text = take_extends(code)
             self._accept(self.module.define(split_units(text, n), extends), n)
         elif cell.kind == "expr":
-            self._eval(code, n)
+            self._eval(code, n, 1)
         elif cell.kind == "magic":
             self._magic(cell, n)
 
@@ -148,7 +154,7 @@ class ManyanKernel(Kernel):
                 if not (cell.args + cell.body).strip():
                     raise CellError("MagicError", "%eval needs an expression")
                 first = " " * cell.args_col + cell.args
-                self._eval(first + "\n" + cell.body if cell.body else first, n)
+                self._eval(first + "\n" + cell.body if cell.body else first, n, cell.line)
             case "trace":
                 self._trace(cell.args.strip())
             case "version":
@@ -177,29 +183,31 @@ class ManyanKernel(Kernel):
         out = self.runner.run(["-lint", candidate.name])
         self._stopped(out)
         if out.status != 0:
-            raise self._error(out.output, candidate.name, {candidate.name: source})
+            raise self._error(out, candidate.name, {candidate.name: source})
         before = {u.key for u in self.module.units}
-        made = [u.key for u in candidate.units if u.cell == n]
+        made = [u for u in candidate.units if u.cell == n]
         self.module = candidate
         if not made:
             self._print(f"module {candidate.name}")
-        if added := [k for k in made if k not in before]:
+        if added := [u.name for u in made if u.key not in before and u.name]:
             self._print("defined " + ", ".join(added))
-        if replaced := [k for k in made if k in before]:
+        if replaced := [u.name for u in made if u.key in before and u.name]:
             self._print("replaced " + ", ".join(replaced))
 
     def _stopped(self, out: checker.Outcome) -> None:
         if out.interrupted:
             raise CellError("KeyboardInterrupt", "interrupted", ["interrupted"])
 
-    def _error(self, output: str, module: str, sources: dict[str, Source]) -> CellError:
-        found = problems(output, module)
+    def _error(self, out: checker.Outcome, module: str, sources: dict[str, Source]) -> CellError:
+        if not out.output.strip():  # it was killed, or died
+            return CellError("ManyanError", f"manyan stopped with status {out.status}")
+        found = problems(out.output, module)
         shown = [explain(p, sources, self.cell_lines) for p in found]
         return CellError("TLAError", found[0].message.split("\n")[0], shown)
 
     # Expressions
 
-    def _eval(self, expr: str, n: int) -> None:
+    def _eval(self, expr: str, n: int, line: int) -> None:
         """The value of an expression, as the first state of a behavior that has it in `_v`; the
         module's variables are 0 there."""
         source = self._write(self.module)
@@ -221,7 +229,10 @@ class ManyanKernel(Kernel):
                 ]
             )
             + "\n",
-            ((5, 4 + len(lines), n, 1),),
+            (
+                (5, 4 + len(lines), n, line),
+                (5 + len(lines), 5 + len(lines), n, line + len(lines) - 1),
+            ),
         )
         (self.workdir / "ManyanEval.tla").write_text(wrapper.text, encoding="utf-8")
         (self.workdir / "ManyanEval.cfg").write_text(
@@ -230,9 +241,7 @@ class ManyanKernel(Kernel):
         out = self.runner.run(["-noTE", "-nowarning", "-config", "ManyanEval.cfg", "ManyanEval"])
         self._stopped(out)
         if not out.states:
-            raise self._error(
-                out.output, "ManyanEval", {"ManyanEval": wrapper, self.module.name: source}
-            )
+            raise self._error(out, "ManyanEval", {"ManyanEval": wrapper, self.module.name: source})
         self._send(
             "execute_result",
             {
@@ -263,7 +272,7 @@ class ManyanKernel(Kernel):
         name = self.module.name
         source = self._write(self.module)
         (self.workdir / f"{name}.cfg").write_text(cfg + "\n", encoding="utf-8")
-        if "-workers" not in args:
+        if "-workers" not in args and "-simulate" not in args:
             args = ["-workers", "auto", *args]
         hide = checker.TraceHider()
 
@@ -274,7 +283,7 @@ class ManyanKernel(Kernel):
         out = self.runner.run(["-noTE", "-config", f"{name}.cfg", *args, name], show)
         self._stopped(out)
         if out.status not in (*checker.ANSWERS, 124, 125):
-            raise self._error(out.output, name, {name: source})
+            raise self._error(out, name, {name: source})
         if out.states:
             self.last = out
             self._display(render.trace(out.states, out.actions, out.loop))
@@ -318,5 +327,6 @@ class ManyanKernel(Kernel):
 
     async def do_shutdown(self, restart: bool) -> dict[str, Any]:
         self.runner.stop()
-        shutil.rmtree(self.workdir, ignore_errors=True)
+        if "MANYAN_KERNEL_DIR" not in os.environ:
+            shutil.rmtree(self.workdir, ignore_errors=True)
         return {"status": "ok", "restart": restart}

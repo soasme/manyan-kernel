@@ -18,7 +18,7 @@ Homepage = "https://github.com/soasme/manyan-kernel"
 Manyan = "https://github.com/soasme/manyan"
 
 [dependency-groups]
-dev = ["pytest>=8", "jupyter_client>=8", "nbformat>=5", "ruff", "ty", "mutmut>=3"]
+dev = ["pytest>=8", "pytest-timeout", "jupyter_client>=8", "nbformat>=5", "ruff", "ty", "mutmut>=3"]
 
 [build-system]
 requires = ["hatchling"]
@@ -37,6 +37,7 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+timeout = 240
 markers = ["kernel: drives a real kernel with jupyter_client"]
 
 [tool.ty.environment]
@@ -45,3 +46,5 @@ python-version = "3.10"
 [tool.mutmut]
 paths_to_mutate = ["src/manyan_kernel/module.py"]
 tests_dir = ["tests/"]
+pytest_add_cli_args = ["-m", "not kernel", "-p", "no:timeout"]
+pytest_add_cli_args_test_selection = ["tests/test_module.py", "tests/test_cells.py"]

@@ -21,7 +21,7 @@ _FACT = re.compile(
 _INSTANCE = re.compile(r"(?:LOCAL\s+)?INSTANCE\b")
 _HEADER = re.compile(r"^-{4,}\s*MODULE\s+(\w+)\s*-{4,}", re.M)
 _END = re.compile(r"^={4,}", re.M)
-_EXTENDS = re.compile(r"^EXTENDS\b([^\n]*(?:,[ \t]*\n[^\n]*)*)", re.M)
+_EXTENDS = re.compile(r"^EXTENDS\b((?:[^\n]*,[ \t]*\n)*[^\n]*)", re.M)
 
 
 def _name(key: str) -> str | None:
@@ -39,6 +39,11 @@ class Unit:
     text: str
     cell: int  # the cell that wrote it
     line: int  # the line of that cell it starts at, from 1
+
+    @property
+    def name(self) -> str | None:
+        """What it defines or declares, if it does."""
+        return _name(self.key)
 
 
 @dataclass(frozen=True)
@@ -160,12 +165,12 @@ class Module:
                 result[i] = unit
             else:
                 result.append(unit)
-        added = tuple(e for e in extends if e not in self.extends)
+        added = tuple(e for e in dict.fromkeys(extends) if e not in self.extends)
         return replace(self, extends=self.extends + added, units=tuple(result))
 
     def names(self) -> list[str]:
         """What the notebook defines or declares, in order."""
-        return [n for u in self.units if (n := _name(u.key))]
+        return [u.name for u in self.units if u.name]
 
     def variables(self) -> list[str]:
         return [
@@ -174,7 +179,7 @@ class Module:
 
     def find(self, name: str) -> Unit | None:
         """The unit that defines or declares a name."""
-        return next((u for u in self.units if _name(u.key) == name), None)
+        return next((u for u in self.units if u.name == name), None)
 
     def render(self) -> Source:
         lines = [f"---- MODULE {self.name} ----"]

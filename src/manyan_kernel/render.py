@@ -62,7 +62,7 @@ def _rows(
         rows.append((str(i + 1), actions[i] if i < len(actions) else "", cells))
         last = state
     if loop and len(actions) > len(states):
-        rows.append((f"↩ {loop}", actions[len(states)], []))
+        rows.append((f"↩ {loop}", actions[len(states)], [("", False)] * len(last)))
     return rows
 
 

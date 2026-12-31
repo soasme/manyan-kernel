@@ -58,7 +58,7 @@ STANDARD = [
     "Tail",
     "ToString",
 ]
-_WORD = re.compile(r"[%\\]?\w*$")
+_WORD = re.compile(r"(?:%%?|\\)?\w*$")
 
 
 def complete(code: str, pos: int, names: list[str]) -> tuple[int, list[str]]:
